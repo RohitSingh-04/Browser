@@ -48,12 +48,6 @@ class _StealthPasscodeDialogState extends State<StealthPasscodeDialog> {
     widget.onPasscodeChanged();
     if (mounted) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Stealth passcode set to "$code"'),
-          backgroundColor: const Color(0xFF00C853),
-        ),
-      );
     }
   }
 
