@@ -2,7 +2,8 @@
 
 A lightweight, dual-profile Android mobile browser built with **Flutter** and **Native Android Kotlin**. It runs as a full-featured everyday web browser (`Browser`) with tab groups, download manager, live Android notification progress, search history, and system default-browser integration—while concealing a passcode-gated **Secret Vault** mode with ephemeral RAM sessions, built-in VPN/proxy routing, customizable interactive Earth/space wallpapers, and zero-trace wiping.
 
-Repository: `https://github.com/RohitSingh-04/Browser`
+Repository: `https://github.com/RohitSingh-04/Browser`  
+Usage & Settings Guide: [docs/USAGE.md](docs/USAGE.md)
 
 ---
 
