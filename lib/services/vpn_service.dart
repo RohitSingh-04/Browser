@@ -58,6 +58,17 @@ class VpnServiceManager extends ChangeNotifier {
     }
   }
 
+  String get customProxy => _storage.getCustomProxy();
+
+  Future<void> setCustomProxy(String proxy) async {
+    await _storage.setCustomProxy(proxy);
+    notifyListeners();
+    if (isConnected) {
+      await disconnect();
+      await connect();
+    }
+  }
+
   Future<void> selectServer(VpnServer server) async {
     _currentServer = server;
     await _storage.setVpnServerId(server.id);
@@ -88,10 +99,14 @@ class VpnServiceManager extends ChangeNotifier {
           return;
         }
 
-        // 2. Start native VPN service
+        // 2. Start native VPN service & apply live proxy IP cloaking
+        final customProxy = _storage.getCustomProxy();
+        final proxyToUse = customProxy.isNotEmpty ? customProxy : _currentServer.proxy;
+
         await _nativeChannel.invokeMethod('startVpn', {
           'server': '${_currentServer.name} (${_currentServer.country})',
-          'dns': '1.1.1.1',
+          'proxy': proxyToUse,
+          'fallbacks': _currentServer.fallbackProxies,
         });
       } else {
         // Cross-platform mock delay for visual feedback
@@ -110,6 +125,16 @@ class VpnServiceManager extends ChangeNotifier {
       _state = VpnState.disconnected;
     }
     notifyListeners();
+  }
+
+  Future<void> clearProxyOverride() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await _nativeChannel.invokeMethod('clearProxy');
+      }
+    } catch (e) {
+      debugPrint('VPN clearProxyOverride error: $e');
+    }
   }
 
   Future<void> disconnect() async {
@@ -142,8 +167,22 @@ class VpnServiceManager extends ChangeNotifier {
 
   void _startStatsTimer() {
     _statsTimer?.cancel();
-    _statsTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _statsTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
       if (_state == VpnState.connected) {
+        // Verify native service state in case dismissed from notification bar
+        if (defaultTargetPlatform == TargetPlatform.android && (_uptimeSeconds % 3 == 0)) {
+          try {
+            final dynamic status = await _nativeChannel.invokeMethod('getVpnStatus');
+            if (status is Map && status['isRunning'] == false) {
+              _state = VpnState.disconnected;
+              _statsTimer?.cancel();
+              _statsTimer = null;
+              notifyListeners();
+              return;
+            }
+          } catch (_) {}
+        }
+
         _uptimeSeconds++;
         // Simulate real encrypted tunnel packet flow
         _bytesSent += 1024 + (_uptimeSeconds % 5) * 320;

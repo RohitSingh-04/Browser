@@ -42,6 +42,14 @@ class QuickLink {
   static List<QuickLink> getDefaultLinks() {
     return [
       QuickLink(
+        id: 'tiktok',
+        title: 'TikTok',
+        url: 'https://www.tiktok.com',
+        iconCodePoint: Icons.music_note_rounded.codePoint,
+        colorValue: 0xFF00F2FE,
+        isDefault: true,
+      ),
+      QuickLink(
         id: 'google',
         title: 'Google',
         url: 'https://www.google.com',
@@ -79,6 +87,14 @@ class QuickLink {
         url: 'https://x.com',
         iconCodePoint: Icons.tag_rounded.codePoint,
         colorValue: 0xFF000000,
+        isDefault: true,
+      ),
+      QuickLink(
+        id: 'iplocation',
+        title: 'IP Locator',
+        url: 'https://iplocation.net',
+        iconCodePoint: Icons.location_searching_rounded.codePoint,
+        colorValue: 0xFF00E676,
         isDefault: true,
       ),
     ];

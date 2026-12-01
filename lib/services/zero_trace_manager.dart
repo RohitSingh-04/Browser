@@ -45,8 +45,12 @@ class ZeroTraceManager {
   static void configureControllerForZeroTrace(WebViewController controller) {
     try {
       controller.setJavaScriptMode(JavaScriptMode.unrestricted);
-      controller.clearCache();
-      controller.clearLocalStorage();
+      controller.setUserAgent(
+        'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+      );
+      // Preserves active session cookies and storage while browsing
+      // so Cloudflare / CAPTCHA tokens are not destroyed during navigation.
+      // Full zero-trace purge is triggered only on Nuke, Lock, or App Exit.
     } catch (e) {
       debugPrint('Zero trace config error: $e');
     }
