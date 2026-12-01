@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:secret_browser/models/quick_link.dart';
 import 'package:secret_browser/services/stealth_storage_service.dart';
 import 'package:secret_browser/services/vpn_service.dart';
 import 'package:secret_browser/main.dart';
