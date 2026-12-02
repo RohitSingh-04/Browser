@@ -153,6 +153,31 @@ flutter build appbundle --release --no-tree-shake-icons
 
 ---
 
+## Versioning & Future Updates
+
+This project manages both `versionName` and `versionCode` from [`pubspec.yaml`](pubspec.yaml) (Gradle reads `flutter.versionName` and `flutter.versionCode` automatically in `android/app/build.gradle.kts`):
+
+```yaml
+# pubspec.yaml
+version: 1.0.1+2
+#        │ │ │ └─ versionCode (Android build number: MUST increase on every update, e.g. 2 → 3 → 4)
+#        └─┴─┴─── versionName (User-visible version, e.g. v1.0.1 → v1.0.2 → v1.1.0)
+```
+
+### How to Bump Version for a New Release
+1. Edit line 4 of `pubspec.yaml`:
+   - Patch fix: `1.0.1+2` → `1.0.2+3`
+   - New feature: `1.0.2+3` → `1.1.0+4`
+   - Major release: `1.1.0+4` → `2.0.0+5`
+2. *(Optional one-off override via CLI without editing `pubspec.yaml`)*:
+   ```bash
+   flutter build apk --release --build-name=1.0.2 --build-number=3 --no-tree-shake-icons
+   ```
+3. Run `flutter pub get` (or `flutter build apk`) so `android/local.properties` syncs the new `flutter.versionName` and `flutter.versionCode`.
+4. Always sign update builds with the **same** `android/app/upload-keystore.jks` so Android allows in-place upgrades without uninstalling.
+
+---
+
 ## Disclaimer
 
 This application is intended for personal privacy, UI engineering, and Android browser development purposes.
