@@ -7,6 +7,27 @@ Usage & Settings Guide: [docs/USAGE.md](docs/USAGE.md)
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/3b4f137e-37e7-4170-91d4-43c8f22745e6" width="220" alt="Boot Animation GIF" /><br />
+      <sub><b>Browser Home</b></sub>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/05877207-0aa4-416c-8eb4-0c5399936941" width="220" alt="OrangeFox Logs" /><br />
+      <sub><b>Password Entry</b></sub>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/9a8563e0-3333-47af-afb7-82e1f2be055b" width="220" alt="Welcome Wizard" /><br />
+      <sub><b>Private Window</b></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Key Features
 
 ### Dual-Profile Architecture
