@@ -12,16 +12,30 @@ Usage & Settings Guide: [docs/USAGE.md](docs/USAGE.md)
 <table>
   <tr>
     <td align="center">
-      <img src="https://github.com/user-attachments/assets/3b4f137e-37e7-4170-91d4-43c8f22745e6" width="220" alt="Boot Animation GIF" /><br />
-      <sub><b>Browser Home</b></sub>
+      <img src="docs/screenshots/public_home.png" width="220" alt="Public Browser Home" /><br />
+      <sub><b>Public Browser Home</b></sub>
     </td>
     <td align="center">
-      <img src="https://github.com/user-attachments/assets/05877207-0aa4-416c-8eb4-0c5399936941" width="220" alt="OrangeFox Logs" /><br />
-      <sub><b>Password Entry</b></sub>
+      <img src="docs/screenshots/secret_vault.png" width="220" alt="Secret Vault Mode" /><br />
+      <sub><b>Secret Vault Mode</b></sub>
     </td>
     <td align="center">
-      <img src="https://github.com/user-attachments/assets/9a8563e0-3333-47af-afb7-82e1f2be055b" width="220" alt="Welcome Wizard" /><br />
-      <sub><b>Private Window</b></sub>
+      <img src="docs/screenshots/tab_groups.png" width="220" alt="Tabs and Tab Groups" /><br />
+      <sub><b>Tabs &amp; Tab Groups</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/downloads.png" width="220" alt="Download Manager" /><br />
+      <sub><b>Download Manager</b></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/settings.png" width="220" alt="Settings and Permissions" /><br />
+      <sub><b>Settings &amp; Permissions</b></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/permissions_setup.png" width="220" alt="Onboarding Permissions Setup" /><br />
+      <sub><b>Onboarding Permissions</b></sub>
     </td>
   </tr>
 </table>
@@ -44,13 +58,13 @@ Usage & Settings Guide: [docs/USAGE.md](docs/USAGE.md)
 
 ### Download Manager & System Notifications
 - **Full Download Center**: Track active, paused, and completed downloads with speed metrics, progress bars, pause/resume, cancel, retry, custom download URL input, and configurable save directory.
-- **Native Download Notifications**: Displays live Android notification progress bars and completion/failure alerts; tapping a completed notification opens the file via Android `FileProvider`.
+- **Native Download Notifications & APK Installs**: Displays live Android notification progress bars and completion/failure alerts; tapping a completed file (including `.apk` packages once **Install Unknown Apps** is allowed) opens or installs it directly via Android `FileProvider`.
 - **Google Drive & Attachment Support**: Intercepts `window.open`, `target="_blank"`, `download` links, `blob:`/`data:` payloads, WebView cookies across redirects, `Content-Disposition` filenames, and Google Drive confirmation pages.
 
 ### History, Omnibox Suggestions & Settings
 - **Public History Manager**: Search visited pages, multi-select to delete specific items, or clear all history (strictly disabled in Secret Vault).
 - **Shared Omnibox Suggestions**: Both Public and Private URL bars suggest matching queries and pages from Public browsing history without writing Private activity back.
-- **Unified Settings Screen**: Access History (Public only), Keep Open Tabs toggle (Private only), Wipe RAM Session, Default Browser setup, Default Download Location, Search Engine (`DuckDuckGo` / `Google`), and Android Permissions (Notifications, Files/Storage, Network).
+- **Unified Settings Screen**: Access History (Public only), Keep Open Tabs toggle (Private only), Wipe RAM Session, Default Browser setup, Default Download Location, Search Engine (`DuckDuckGo` / `Google`), and Android Permissions (Notifications, Files/Storage, Network, Install Unknown Apps).
 
 ### Privacy, VPN Gate & Native Android Integration
 - **Android Default Browser Support**: Registers `http`/`https` `BROWSABLE` intent filters, supports Android `RoleManager.ROLE_BROWSER`, opens "Open by default" settings, and handles incoming external links.
@@ -108,7 +122,7 @@ Browser/
 │       ├── web_context_menu_sheet.dart          # Long-press link/image/media bottom sheet
 │       ├── modern_browser_dialogs.dart          # JS alert/confirm/prompt, auth & permission dialogs
 │       ├── default_browser_dialog.dart          # System default browser role dialog
-│       ├── first_launch_permission_dialog.dart  # First-run Files, Network & Notifications setup
+│       ├── first_launch_permission_dialog.dart  # First-run Files, Network, Notifications & APK install setup
 │       ├── dns_error_view.dart                  # Offline / "No Internet" technical fallback view
 │       ├── vpn_modal.dart                       # VPN gateway switcher & custom proxy modal
 │       ├── wallpaper_dialog.dart                # Wallpaper & HUD customization dialog
