@@ -1,3 +1,4 @@
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -8,8 +9,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val distKeyPropertiesFile = file("C:/Users/rsing/OneDrive/Desktop/Dist/browser.properties")
+val localKeyPropertiesFile = rootProject.file("key.properties")
+val keystorePropertiesFile = if (distKeyPropertiesFile.exists()) distKeyPropertiesFile else localKeyPropertiesFile
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
@@ -43,7 +46,15 @@ android {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias")
             keyPassword = keystoreProperties.getProperty("keyPassword")
-            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { path ->
+                val f = File(path)
+                when {
+                    f.isAbsolute -> f
+                    keystorePropertiesFile == distKeyPropertiesFile ->
+                        File(distKeyPropertiesFile.parentFile, path)
+                    else -> file(path)
+                }
+            }
             storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
