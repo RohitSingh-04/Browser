@@ -212,8 +212,10 @@ class _NormalHomeViewState extends State<NormalHomeView>
                         cursorColor: const Color(0xFF2563EB),
                         onSubmitted: (query) {
                           _searchFocusNode.unfocus();
-                          if (query.trim().isNotEmpty) {
-                            widget.onSearchOrNavigate(query.trim());
+                          final trimmed = query.trim();
+                          _searchController.clear();
+                          if (trimmed.isNotEmpty) {
+                            widget.onSearchOrNavigate(trimmed);
                           }
                         },
                         decoration: InputDecoration(

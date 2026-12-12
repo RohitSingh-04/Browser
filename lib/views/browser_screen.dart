@@ -309,8 +309,17 @@ class _BrowserScreenState extends State<BrowserScreen>
         }
       }
     } else if (state == AppLifecycleState.resumed) {
-      if (!_isSecretProfile && mounted && Navigator.of(context, rootNavigator: true).canPop()) {
-        Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+      if (mounted) {
+        if (!_isSecretProfile) {
+          _urlFocusNode.unfocus();
+          setState(() {
+            _isUrlFocused = false;
+            _urlController.text = _currentTab.url;
+          });
+          if (Navigator.of(context, rootNavigator: true).canPop()) {
+            Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+          }
+        }
       }
     }
   }
@@ -393,6 +402,13 @@ class _BrowserScreenState extends State<BrowserScreen>
     final keepTabs = widget.storage.getKeepSecretTabs();
     if (keepTabs) {
       _saveSecretTabsAndGroups();
+      // Detach live WebViewControllers so background secret WebViews cannot fire callbacks
+      // or overwrite the public browser's URL bar on pause/resume.
+      for (final t in _secretTabs) {
+        t.isLoading = false;
+        t.progress = 0.0;
+        t.controller = null;
+      }
     } else {
       ZeroTraceManager.wipeAllTraces(
         controllers: _secretTabs.map((t) => t.controller).toList(),
@@ -400,8 +416,10 @@ class _BrowserScreenState extends State<BrowserScreen>
       widget.storage.clearSecretTabsAndGroups();
     }
 
+    _urlFocusNode.unfocus();
     setState(() {
       _isSecretProfile = false;
+      _isUrlFocused = false;
       if (!keepTabs) {
         _secretTabs.clear();
         _secretGroups.clear();
@@ -704,17 +722,25 @@ class _BrowserScreenState extends State<BrowserScreen>
             }
           },
           onProgress: (progress) {
+            if (!mounted) return;
+            if (tab.isSecret && !_isSecretProfile) return;
             setState(() {
               tab.progress = progress / 100.0;
             });
           },
           onPageStarted: (startedUrl) {
             _recentNavUrls.remove(startedUrl);
+            if (!mounted) return;
+            // Ignore late callbacks if vault was locked while page was starting
+            if (tab.isSecret && !_isSecretProfile) return;
+
             setState(() {
               tab.hasDnsError = false;
               tab.isLoading = true;
               tab.url = startedUrl;
-              _urlController.text = startedUrl;
+              if (tab.id == _currentTab.id && tab.isSecret == _isSecretProfile) {
+                _urlController.text = startedUrl;
+              }
             });
 
             const stealthScript = '''
@@ -771,9 +797,15 @@ class _BrowserScreenState extends State<BrowserScreen>
             } catch (_) {}
           },
           onPageFinished: (finishedUrl) async {
+            if (!mounted) return;
+            if (tab.isSecret && !_isSecretProfile) return;
+
             final title = await controller.getTitle();
             final canGoBack = await controller.canGoBack();
             final canGoForward = await controller.canGoForward();
+
+            if (!mounted) return;
+            if (tab.isSecret && !_isSecretProfile) return;
 
             setState(() {
               tab.isLoading = false;
@@ -784,7 +816,9 @@ class _BrowserScreenState extends State<BrowserScreen>
                 tab.title = title;
               }
               tab.url = finishedUrl;
-              _urlController.text = finishedUrl;
+              if (tab.id == _currentTab.id && tab.isSecret == _isSecretProfile) {
+                _urlController.text = finishedUrl;
+              }
             });
 
             // Record history ONLY in public browser (never in private browser!)
@@ -834,6 +868,8 @@ class _BrowserScreenState extends State<BrowserScreen>
             }
           },
           onWebResourceError: (error) {
+            if (!mounted) return;
+            if (tab.isSecret && !_isSecretProfile) return;
             // Only replace the page on main-frame connectivity failures (ignore subresources/ads)
             if (error.isForMainFrame == false) return;
 
@@ -1938,7 +1974,10 @@ class _BrowserScreenState extends State<BrowserScreen>
       );
     }
 
-    return WebViewWidget(controller: tab.controller!);
+    return WebViewWidget(
+      key: ValueKey('wv_${tab.id}_${tab.isSecret}'),
+      controller: tab.controller!,
+    );
   }
 
   Widget _buildBottomBar(bool isSecret) {
