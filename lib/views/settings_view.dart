@@ -34,6 +34,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   bool _notificationsGranted = true;
   bool _filesGranted = true;
   bool _networkActive = true;
+  bool _installPackagesGranted = true;
 
   @override
   void initState() {
@@ -66,6 +67,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
           _notificationsGranted = status['notificationsGranted'] as bool? ?? true;
           _filesGranted = status['filesGranted'] as bool? ?? true;
           _networkActive = status['networkActive'] as bool? ?? true;
+          _installPackagesGranted = status['installPackagesGranted'] as bool? ?? true;
         });
       }
     } catch (_) {}
@@ -89,6 +91,13 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     try {
       await _platformChannel.invokeMethod('openNetworkSettings');
     } catch (_) {}
+  }
+
+  Future<void> _requestInstallPackages() async {
+    try {
+      await _platformChannel.invokeMethod('requestInstallPackagesPermission');
+    } catch (_) {}
+    await _refreshPermissionStatus();
   }
 
   void _confirmWipeRam() {
@@ -447,6 +456,23 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
                   ),
                   trailing: _buildStatusPill(_networkActive, 'Active', 'Settings'),
                   onTap: _openNetworkSettings,
+                ),
+                Divider(height: 1, color: borderColor),
+                ListTile(
+                  leading: Icon(
+                    Icons.android_rounded,
+                    color: _installPackagesGranted ? const Color(0xFF00C853) : Colors.amber,
+                  ),
+                  title: Text(
+                    'Install Unknown Apps (APK)',
+                    style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Install downloaded APK files directly from Downloads',
+                    style: TextStyle(color: subColor, fontSize: 12),
+                  ),
+                  trailing: _buildStatusPill(_installPackagesGranted, 'Allowed', 'Enable'),
+                  onTap: _requestInstallPackages,
                 ),
               ],
             ),

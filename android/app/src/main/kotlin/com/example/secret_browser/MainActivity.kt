@@ -198,17 +198,30 @@ class MainActivity : FlutterActivity() {
                         try {
                             val file = java.io.File(filePath)
                             if (file.exists()) {
+                                val isApk = file.name.endsWith(".apk", ignoreCase = true)
+                                if (isApk && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                    !packageManager.canRequestPackageInstalls()
+                                ) {
+                                    result.error(
+                                        "INSTALL_PERMISSION_REQUIRED",
+                                        "Allow 'Install unknown apps' permission for Browser to install APK files.",
+                                        null
+                                    )
+                                    return@setMethodCallHandler
+                                }
+
                                 val uri = androidx.core.content.FileProvider.getUriForFile(
                                     applicationContext,
                                     "${applicationContext.packageName}.fileprovider",
                                     file
                                 )
-                                val extension = android.webkit.MimeTypeMap.getFileExtensionFromUrl(
-                                    android.net.Uri.fromFile(file).toString()
-                                )
-                                val mimeType = if (extension.isNotBlank()) {
-                                    android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
-                                } else null
+                                val extension = file.extension.lowercase()
+                                val mimeType = when {
+                                    isApk -> "application/vnd.android.package-archive"
+                                    extension.isNotBlank() ->
+                                        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                                    else -> null
+                                }
 
                                 val intent = Intent(Intent.ACTION_VIEW).apply {
                                     setDataAndType(uri, mimeType ?: "*/*")
@@ -286,7 +299,8 @@ class MainActivity : FlutterActivity() {
                     val status = mapOf(
                         "filesGranted" to isStorageGranted(),
                         "networkActive" to isNetworkAccessAllowed(),
-                        "notificationsGranted" to areNotificationsGranted()
+                        "notificationsGranted" to areNotificationsGranted(),
+                        "installPackagesGranted" to canInstallPackagesInternal()
                     )
                     result.success(status)
                 }
@@ -304,6 +318,10 @@ class MainActivity : FlutterActivity() {
                 }
                 "requestNotificationPermission" -> {
                     requestNotificationPermissionInternal(result)
+                }
+                "requestInstallPackagesPermission" -> {
+                    requestInstallPackagesPermissionInternal()
+                    result.success(canInstallPackagesInternal())
                 }
                 "openNotificationSettings" -> {
                     openNotificationSettingsInternal()
@@ -489,6 +507,40 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             true
         }
+    }
+
+    private fun canInstallPackagesInternal(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                packageManager.canRequestPackageInstalls()
+            } catch (_: Exception) {
+                true
+            }
+        } else {
+            true
+        }
+    }
+
+    private fun requestInstallPackagesPermissionInternal() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                    data = Uri.parse("package:$packageName")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                return
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Failed to open install unknown apps settings: ${e.message}")
+            }
+        }
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(fallback)
+        } catch (_: Exception) {}
     }
 
     private fun openNetworkAccessSettingsInternal() {
@@ -685,12 +737,14 @@ class MainActivity : FlutterActivity() {
                             "${applicationContext.packageName}.fileprovider",
                             file
                         )
-                        val extension = android.webkit.MimeTypeMap.getFileExtensionFromUrl(
-                            android.net.Uri.fromFile(file).toString()
-                        )
-                        val mimeType = if (extension.isNotBlank()) {
-                            android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
-                        } else null
+                        val extension = file.extension.lowercase()
+                        val mimeType = when {
+                            file.name.endsWith(".apk", ignoreCase = true) ->
+                                "application/vnd.android.package-archive"
+                            extension.isNotBlank() ->
+                                android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                            else -> null
+                        }
 
                         val viewIntent = Intent(Intent.ACTION_VIEW).apply {
                             setDataAndType(uri, mimeType ?: "*/*")

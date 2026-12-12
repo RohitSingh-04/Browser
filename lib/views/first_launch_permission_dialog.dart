@@ -8,6 +8,7 @@ class FirstLaunchPermissionDialog extends StatefulWidget {
   final bool initialNetworkActive;
   final bool initialFilesGranted;
   final bool initialNotificationsGranted;
+  final bool initialInstallGranted;
 
   const FirstLaunchPermissionDialog({
     super.key,
@@ -16,6 +17,7 @@ class FirstLaunchPermissionDialog extends StatefulWidget {
     this.initialNetworkActive = true,
     this.initialFilesGranted = false,
     this.initialNotificationsGranted = true,
+    this.initialInstallGranted = false,
   });
 
   static const MethodChannel _platformChannel =
@@ -32,6 +34,7 @@ class FirstLaunchPermissionDialog extends StatefulWidget {
       final networkActive = status?['networkActive'] as bool? ?? true;
       final filesGranted = status?['filesGranted'] as bool? ?? false;
       final notificationsGranted = status?['notificationsGranted'] as bool? ?? true;
+      final installGranted = status?['installPackagesGranted'] as bool? ?? true;
       final alreadyCompleted = storage.hasCompletedFirstLaunchSetup();
 
       // Prompt on first launch or if network access / files / notifications are missing
@@ -46,6 +49,7 @@ class FirstLaunchPermissionDialog extends StatefulWidget {
               initialNetworkActive: networkActive,
               initialFilesGranted: filesGranted,
               initialNotificationsGranted: notificationsGranted,
+              initialInstallGranted: installGranted,
             ),
           );
         }
@@ -63,6 +67,7 @@ class _FirstLaunchPermissionDialogState
   late bool _networkActive;
   late bool _filesGranted;
   late bool _notificationsGranted;
+  late bool _installGranted;
   bool _isChecking = false;
 
   @override
@@ -72,6 +77,7 @@ class _FirstLaunchPermissionDialogState
     _networkActive = widget.initialNetworkActive;
     _filesGranted = widget.initialFilesGranted;
     _notificationsGranted = widget.initialNotificationsGranted;
+    _installGranted = widget.initialInstallGranted;
     _refreshStatus();
   }
 
@@ -99,6 +105,7 @@ class _FirstLaunchPermissionDialogState
           _networkActive = status?['networkActive'] as bool? ?? true;
           _filesGranted = status?['filesGranted'] as bool? ?? false;
           _notificationsGranted = status?['notificationsGranted'] as bool? ?? true;
+          _installGranted = status?['installPackagesGranted'] as bool? ?? true;
           _isChecking = false;
         });
       }
@@ -139,6 +146,14 @@ class _FirstLaunchPermissionDialogState
     try {
       await FirstLaunchPermissionDialog._platformChannel.invokeMethod('openNetworkSettings');
     } catch (_) {}
+  }
+
+  Future<void> _requestInstallPackages() async {
+    try {
+      await FirstLaunchPermissionDialog._platformChannel
+          .invokeMethod('requestInstallPackagesPermission');
+    } catch (_) {}
+    await _refreshStatus();
   }
 
   void _onFinish() {
@@ -452,6 +467,89 @@ class _FirstLaunchPermissionDialogState
                         onPressed: _requestNotifications,
                         icon: const Icon(Icons.notifications_active_outlined, size: 16),
                         label: const Text('Allow Notifications'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accentColor,
+                          foregroundColor: isSecret ? Colors.black : Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // Card 4: Install Unknown Apps (APK Install Permission)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _installGranted
+                    ? const Color(0xFF00E676).withValues(alpha: 0.08)
+                    : (isSecret ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade100),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _installGranted
+                      ? const Color(0xFF00E676).withValues(alpha: 0.3)
+                      : (isSecret ? Colors.white12 : Colors.grey.shade300),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.android_rounded,
+                        color: _installGranted ? const Color(0xFF00E676) : accentColor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Install APK Packages',
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _installGranted
+                              ? const Color(0xFF00E676).withValues(alpha: 0.2)
+                              : Colors.grey.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _installGranted ? 'Allowed' : 'Optional',
+                          style: TextStyle(
+                            color: _installGranted ? const Color(0xFF00E676) : subColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (!_installGranted) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Allows opening and installing downloaded .apk files directly from Downloads.',
+                      style: TextStyle(color: subColor, fontSize: 11, height: 1.3),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _requestInstallPackages,
+                        icon: const Icon(Icons.install_mobile_rounded, size: 16),
+                        label: const Text('Allow APK Installs'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accentColor,
                           foregroundColor: isSecret ? Colors.black : Colors.white,

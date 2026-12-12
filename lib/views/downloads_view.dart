@@ -64,7 +64,47 @@ class _DownloadsViewState extends State<DownloadsView>
         'path': item.savePath,
       });
     } on PlatformException catch (e) {
-      if (mounted) {
+      if (!mounted) return;
+      if (e.code == 'INSTALL_PERMISSION_REQUIRED') {
+        final isDark = widget.isSecretProfile;
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF161B22) : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Install Permission Required',
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            content: Text(
+              'Android requires allowing "Install unknown apps" for this browser before installing APK packages.',
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontSize: 13.5),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await _platformChannel.invokeMethod('requestInstallPackagesPermission');
+                  } catch (_) {}
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? Colors.cyanAccent : const Color(0xFF2563EB),
+                  foregroundColor: isDark ? Colors.black : Colors.white,
+                ),
+                child: const Text('Allow in Settings', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      } else {
         ModernBrowserDialogs.showNoticeDialog(
           context,
           title: 'Saved File',
